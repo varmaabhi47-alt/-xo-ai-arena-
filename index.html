@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XO AI Arena</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151f34;--line:#30415f;--muted:#a6b4cc;--blue:#69a9ff;--pink:#ff83b4;--green:#65dfa5}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:radial-gradient(ellipse at top,#1a3152,#0b1020 68%);color:#f0f5ff;font:15px system-ui,Arial,sans-serif}
+main{max-width:1000px;margin:auto}header{text-align:center;padding:12px 0 20px}h1{font-size:clamp(2.1rem,7vw,3.4rem);margin:0;letter-spacing:-2px}header p,.muted,.note{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.panel{background:#151f34;border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 12px 32px #0003}h2{font-size:1.08rem;margin:0 0 13px}
+button,select{font:inherit;color:inherit;background:#22314e;border:1px solid #405579;border-radius:10px;padding:10px 12px}button{cursor:pointer}button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#245fae}.green{background:#176b4b}.danger{background:#702e47}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}label{font-size:.9rem;color:var(--muted)}select{margin-left:4px}.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:17px auto}
+.cell{aspect-ratio:1;font-size:clamp(2.5rem,10vw,4rem);font-weight:800;background:#1d2b45;border-radius:14px}.cell.x{color:var(--blue)}.cell.o{color:var(--pink)}
+.status{text-align:center;min-height:26px;font-weight:650;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#0e1729;border:1px solid var(--line);border-radius:11px;padding:11px;text-align:center}.stat strong{display:block;font-size:1.45rem}.stat small{color:var(--muted)}
+.agent{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}.agent:last-child{border:0}.tag,.note{font-size:.84rem;line-height:1.5}.bar{height:9px;background:#293754;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#4386e8,#5ee0a0)}canvas{width:100%;height:190px;background:#0e1729;border-radius:10px}.full{grid-column:1/-1}
+@media(max-width:700px){body{padding:11px}.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+<body><main>
+<header><h1>⚔️ XO AI ARENA</h1><p>Two learning algorithms. One game. Who learns faster?</p></header>
+<div class="grid">
+<section class="panel"><h2>🎮 Play arena</h2>
+<div class="controls"><label>Mode <select id="mode"><option value="human">You vs AI</option><option value="arena">AI vs AI</option></select></label>
+<label>Opponent <select id="opponent"><option value="nn">Neural Q-Learning</option><option value="q">Tabular Q-Learning</option></select></label>
+<label>Your side <select id="side"><option value="X">X</option><option value="O">O</option></select></label></div>
+<div class="board" id="board"></div><div class="status" id="status">X starts.</div>
+<div class="controls" style="justify-content:center"><button class="primary" id="new">New game</button><button id="step">Next move</button><button id="auto">Auto-play</button></div>
+<p class="note">Playing and evaluation do not train the agents.</p></section>
+<section class="panel"><h2>🧠 Training lab</h2><p class="note">Each agent trains through self-play using the same board inputs and reward rules.</p>
+<div class="controls"><label>Batch <select id="batch"><option value="100">100 games / agent</option><option value="500">500 games / agent</option><option value="1000" selected>1,000 games / agent</option><option value="5000">5,000 games / agent</option></select></label></div>
+<div class="controls" style="margin-top:12px"><button class="primary" id="both">Train both equally</button><button id="onlyq">Train Q only</button><button id="onlynn">Train neural only</button></div>
+<div class="controls" style="margin-top:9px"><button id="pause" disabled>Pause</button><button class="danger" id="reset">Reset both</button></div>
+<div class="status" id="trainStatus">Ready to train.</div><div class="bar"><span id="progress"></span></div><p class="note" id="progressText">0 / 0 agent-games</p>
+<p class="note">Training progress autosaves in this browser. You can pause and resume a batch.</p></section>
+<section class="panel"><h2>📊 Scoreboard</h2>
+<div class="agent"><div><b style="color:var(--blue)">Tabular Q-Learning</b><div class="tag">State-action value table</div></div><b id="qGames">0 games</b></div>
+<div class="agent"><div><b style="color:var(--pink)">Neural Q-Learning</b><div class="tag">9 inputs · 16 hidden units · 9 outputs</div></div><b id="nnGames">0 games</b></div>
+<div class="stats"><div class="stat"><strong id="qRate">—</strong><small>Q win rate</small></div><div class="stat"><strong id="nnRate">—</strong><small>Neural win rate</small></div><div class="stat"><strong id="dRate">—</strong><small>Draw rate</small></div></div>
+<p class="note">Rates come from the head-to-head evaluation, not training games.</p></section>
+<section class="panel"><h2>🏆 Fair evaluation</h2><p class="note">Q and neural agents play the same matches, alternating who starts. No parameter updates occur during evaluation.</p>
+<div class="controls"><label>Matches <select id="evalN"><option>100</option><option selected>500</option><option>1000</option></select></label><button class="green" id="eval">Run evaluation</button></div>
+<div class="stats"><div class="stat"><strong id="eQ">0</strong><small>Q wins</small></div><div class="stat"><strong id="eN">0</strong><small>Neural wins</small></div><div class="stat"><strong id="eD">0</strong><small>Draws</small></div></div><p class="note" id="evalStatus">No evaluation run yet.</p></section>
+<section class="panel full"><h2>📈 Learning progress</h2><p class="note">Rolling self-play episode score (win = 1, draw = 0.5, loss = 0). It is a training signal, not the head-to-head score.</p><canvas id="chart" width="900" height="220"></canvas><div class="controls" style="justify-content:flex-end;margin-top:10px"><button id="save">Save models</button></div></section>
+<section class="panel full"><h2>🔬 How the comparison works</h2><p class="note">The tabular agent stores action values for each board state. The neural agent is a real multilayer perceptron: it maps nine board inputs to nine action values and updates its weights by backpropagation. Both use Q-learning targets, the same legal actions, rewards (+1 win, −1 loss, 0 draw), and randomized starting sides. They train separately through self-play. Evaluation is frozen and alternates the first player. This is an experimental comparison; results depend on random initialization and training.</p></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),empty=()=>Array(9).fill(0),G=.92;
+const freshQ=()=>({table:{},games:0,epsilon:1,roll:[]});
+const rand=(n,m)=>Array.from({length:n},()=>Array.from({length:m},()=> (Math.random()-.5)*.5));
+const freshNN=()=>({w1:rand(9,16),b1:Array(16).fill(0),w2:rand(16,9),b2:Array(9).fill(0),games:0,epsilon:1,roll:[]});
+let q,nn,hist={q:[],nn:[]},evals={q:0,nn:0,d:0},board=empty(),turn=1,over=false,training=false,paused=false,stop=false,autoTimer=null;
+function persist(){try{localStorage.setItem('xoArena_v1',JSON.stringify({q,nn,hist}));}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('xoArena_v1'));if(d&&d.q&&d.nn){q=d.q;nn=d.nn;hist=d.hist||hist;return;}}catch(e){}q=freshQ();nn=freshNN();}
+load();
+function legal(s){return s.map((v,i)=>v===0?i:-1).filter(i=>i>=0)}
+function win(b){for(let [a,c,d] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return b.every(v=>v!==0)?2:0}
+function state(b,p){return b.map(v=>v*p)}
+function chooseQ(a,s,explore){let acts=legal(s);if(!acts.length)return -1;if(explore&&Math.random()<a.epsilon)return acts[Math.floor(Math.random()*acts.length)];let row=a.table[s.join(',')]||{},best=Math.max(...acts.map(i=>row[i]??0));let opts=acts.filter(i=>(row[i]??0)===best);return opts[Math.floor(Math.random()*opts.length)]}
+function forward(a,x){let h=a.b1.map((v,j)=>Math.tanh(v+x.reduce((z,xi,i)=>z+xi*a.w1[i][j],0)));let y=a.b2.map((v,k)=>v+h.reduce((z,hj,j)=>z+hj*a.w2[j][k],0));return {h,y}}
+function chooseNN(a,s,explore){let acts=legal(s);if(!acts.length)return -1;if(explore&&Math.random()<a.epsilon)return acts[Math.floor(Math.random()*acts.length)];let y=forward(a,s).y,best=Math.max(...acts.map(i=>y[i])),opts=acts.filter(i=>y[i]===best);return opts[Math.floor(Math.random()*opts.length)]}
+function updateQ(a,s,act,target){let k=s.join(',');a.table[k]??={};let old=a.table[k][act]??0;a.table[k][act]=old+.16*(target-old)}
+function updateNN(a,s,act,target){let {h,y}=forward(a,s),lr=.012,delta=y.map((v,i)=>i===act?2*(v-target):0);let oldW2=a.w2.map(r=>r.slice());for(let j=0;j<16;j++)for(let k=0;k<9;k++)a.w2[j][k]-=lr*h[j]*delta[k];for(let k=0;k<9;k++)a.b2[k]-=lr*delta[k];for(let j=0;j<16;j++){let dh=0;for(let k=0;k<9;k++)dh+=delta[k]*oldW2[j][k];dh*=1-h[j]*h[j];for(let i=0;i<9;i++)a.w1[i][j]-=lr*s[i]*dh; a.b1[j]-=lr*dh}}
+function episode(a,type){let b=empty(),p=Math.random()<.5?1:-1,records=[],result=0;while(!(result=win(b))){let s=state(b,p),act=type==='q'?chooseQ(a,s,true):chooseNN(a,s,true);records.push({s,act,p});b[act]=p;p=-p;}let winner=result===2?0:result,score=winner===0?.5:winner===1?1:0;for(let i=records.length-1;i>=0;i--){let r=records[i],steps=records.length-1-i,target=winner===0?0:(winner===r.p?1:-1)*Math.pow(G,Math.floor(steps/2));if(type==='q')updateQ(a,r.s,r.act,target);else updateNN(a,r.s,r.act,target)}a.games++;a.epsilon=Math.max(.06,a.epsilon*.9992);a.roll.push(score);if(a.roll.length>100)a.roll.shift();return score}
+function pct(n,d){return d?Math.round(100*n/d)+'%':'—'}
+function stats(){let total=evals.q+evals.nn+evals.d;$('qGames').textContent=q.games.toLocaleString()+' games';$('nnGames').textContent=nn.games.toLocaleString()+' games';$('qRate').textContent=pct(evals.q,total);$('nnRate').textContent=pct(evals.nn,total);$('dRate').textContent=pct(evals.d,total);$('eQ').textContent=evals.q;$('eN').textContent=evals.nn;$('eD').textContent=evals.d}
+function chart(){let c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.font='13px system-ui';for(let i=0;i<=4;i++){let y=12+i*(h-28)/4;x.strokeStyle='#293754';x.beginPath();x.moveTo(38,y);x.lineTo(w-8,y);x.stroke();x.fillStyle='#a6b4cc';x.fillText((100-i*25)+'%',3,y+4)}function line(a,color){if(!a.length)return;x.strokeStyle=color;x.lineWidth=3;x.beginPath();a.forEach((v,i)=>{let px=38+(w-48)*i/Math.max(1,a.length-1),py=12+(h-28)*(1-v);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()}line(hist.q,'#69a9ff');line(hist.nn,'#ff83b4')}
+function draw(){let el=$('board');el.innerHTML='';board.forEach((v,i)=>{let b=document.createElement('button');b.className='cell '+(v===1?'x':v===-1?'o':'');b.textContent=v===1?'X':v===-1?'O':'';let humanTurn=$('mode').value==='human'&&turn===($('side').value==='X'?1:-1);b.disabled=over||v!==0||!humanTurn;b.onclick=()=>humanMove(i);el.appendChild(b)})}
+function status(s){$('status').textContent=s}
+function freshGame(){stopAuto();board=empty();turn=1;over=false;draw();if($('mode').value==='arena')status('AI vs AI ready. Press Auto-play.');else if($('side').value==='O'){status('AI is thinking…');setTimeout(aiMove,250)}else status('Your move. You are X.')}
+function finish(){let r=win(board);if(!r)return false;over=true;status(r===2?'Draw!':r===1?'X wins!':'O wins!');draw();return true}
+function humanMove(i){if(over||board[i]!==0||$('mode').value!=='human'||turn!==($('side').value==='X'?1:-1))return;board[i]=turn;if(finish())return;turn=-turn;draw();status('AI is thinking…');setTimeout(aiMove,250)}
+function aiMove(){if(over||$('mode').value!=='human'||turn===($('side').value==='X'?1:-1))return;let type=$('opponent').value,a=type==='q'?q:nn,s=state(board,turn),move=type==='q'?chooseQ(a,s,false):chooseNN(a,s,false);if(move<0)return;board[move]=turn;if(finish())return;turn=-turn;draw();status('Your turn ('+$('side').value+').')}
+function arenaStep(){if(over)return;let a=turn===1?q:nn,type=turn===1?'q':'nn',move=type==='q'?chooseQ(a,state(board,turn),false):chooseNN(a,state(board,turn),false);board[move]=turn;if(finish())return;turn=-turn;draw()}
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}$('auto').textContent='Auto-play'}
+function toggleAuto(){if(autoTimer){stopAuto();return}if(over)freshGame();$('auto').textContent='Stop';autoTimer=setInterval(()=>{if(over){freshGame();return}if($('mode').value==='arena')arenaStep();else if(turn!==($('side').value==='X'?1:-1))aiMove()},420)}
+$('new').onclick=freshGame;$('step').onclick=()=>{if($('mode').value==='arena')arenaStep();else aiMove()};$('auto').onclick=toggleAuto;
+$('mode').onchange=()=>{$('opponent').disabled=$('mode').value==='arena';$('side').disabled=$('mode').value==='arena';freshGame()};$('side').onchange=freshGame;
+async function train(which){if(training)return;training=true;paused=false;stop=false;$('pause').disabled=false;$('both').disabled=$('onlyq').disabled=$('onlynn').disabled=true;let n=Number($('batch').value),total=n*(which==='both'?2:1),done=0;$('progress').style.width='0%';$('progressText').textContent='0 / '+total+' agent-games';while(done<total&&!stop){if(paused){await new Promise(r=>setTimeout(r,120));continue}let count=Math.min(20,Math.ceil((total-done)/(which==='both'?2:1)));for(let i=0;i<count;i++){if(which!=='nn'){episode(q,'q');hist.q.push(q.roll.reduce((a,b)=>a+b,0)/q.roll.length);if(hist.q.length>300)hist.q.shift();done++}if(which!=='q'){episode(nn,'nn');hist.nn.push(nn.roll.reduce((a,b)=>a+b,0)/nn.roll.length);if(hist.nn.length>300)hist.nn.shift();done++}}$('progress').style.width=100*done/total+'%';$('progressText').textContent=done.toLocaleString()+' / '+total.toLocaleString()+' agent-games';$('trainStatus').textContent=paused?'Paused':'Training…';stats();chart();persist();await new Promise(r=>setTimeout(r,0))}training=false;$('pause').disabled=true;$('both').disabled=$('onlyq').disabled=$('onlynn').disabled=false;$('trainStatus').textContent=stop?'Training stopped.':'Training batch complete!';persist()}
+$('both').onclick=()=>train('both');$('onlyq').onclick=()=>train('q');$('onlynn').onclick=()=>train('nn');$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('reset').onclick=()=>{if(!confirm('Reset both agents and erase their saved training?'))return;if(training){stop=true;paused=false}q=freshQ();nn=freshNN();hist={q:[],nn:[]};evals={q:0,nn:0,d:0};localStorage.removeItem('xoArena_v1');chart();stats();$('trainStatus').textContent='Both agents reset.'};
+function evaluationGame(qStarts){let b=empty(),p=qStarts?1:-1;while(!win(b)){let a=p===1?q:nn,type=p===1?'q':'nn',move=type==='q'?chooseQ(a,state(b,p),false):chooseNN(a,state(b,p),false);b[move]=p;p=-p}return win(b)}
+$('eval').onclick=async()=>{if(training){$('evalStatus').textContent='Wait until training finishes.';return}$('eval').disabled=true;evals={q:0,nn:0,d:0};let n=Number($('evalN').value);for(let i=0;i<n;i++){let r=evaluationGame(i%2===0);if(r===2)evals.d++;else if(r===1)evals.q++;else evals.nn++;if(i%20===0){$('evalStatus').textContent='Evaluating '+(i+1)+' / '+n+'…';stats();await new Promise(r=>setTimeout(r,0))}}$('evalStatus').textContent='Completed '+n+' matches. Agents were not updated.';$('eval').disabled=false;stats()};
+$('save').onclick=()=>{persist();$('trainStatus').textContent='Models saved in this browser.'};
+window.addEventListener('beforeunload',persist);chart();stats();freshGame();
+</script></body></html>
