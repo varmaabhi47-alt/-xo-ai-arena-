@@ -1,0 +1,23 @@
+{
+  "name": "gardner-documentary-sample",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts GardnerSample out/gardner-sample.mp4 --codec=h264"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.400",
+    "@remotion/three": "4.0.400",
+    "@react-three/fiber": "8.17.10",
+    "remotion": "4.0.400",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/three": "0.170.0",
+    "typescript": "5.7.2"
+  }
+}
