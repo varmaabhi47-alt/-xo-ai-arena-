@@ -7,3 +7,5 @@
 - Original procedural atmospheric sound bed, mixed with narration
 
 Historical reconstruction only. The 3D imagery is illustrative, not archival footage. This is a quality-gate sample, not the full documentary.
+
+The render workflow keeps narration, ambience generation, mixing, and video rendering as separate checked steps so failures are easy to diagnose.
