@@ -1,0 +1,41 @@
+name: Render Gardner 30s Sample
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'documentary-sample/**'
+      - '.github/workflows/render-gardner-sample.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: documentary-sample/package.json
+      - name: Install dependencies
+        working-directory: documentary-sample
+        run: npm install
+      - name: Install browser
+        working-directory: documentary-sample
+        run: npx remotion browser ensure
+      - name: Render MP4
+        working-directory: documentary-sample
+        run: npm run render
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: gardner-documentary-30s-sample
+          path: documentary-sample/out/gardner-sample.mp4
+          if-no-files-found: error
+          retention-days: 14
