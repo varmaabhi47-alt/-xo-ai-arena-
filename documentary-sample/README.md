@@ -1,18 +1,9 @@
-# The $500 Million Ghost — 30-second sample
+# The $500 Million Ghost — 40-second cinematic sample
 
-A Remotion + Three.js proof-of-quality composition for the Isabella Stewart Gardner Museum heist documentary.
+- 1920×1080 at 24fps
+- Remotion + Three.js reconstructed Boston skyline, museum exterior, and gallery
+- Animated camera moves, architectural lighting, fog and layered composition
+- Neural narration generated with the open-source Piper voice (not eSpeak)
+- Original procedural atmospheric sound bed, mixed with narration
 
-## Render locally
-```bash
-npm install
-npm run render
-```
-Output: `out/gardner-sample.mp4`
-
-## Preview
-```bash
-npm install
-npm start
-```
-
-The composition is 30 seconds, 24fps, 1920x1080. The current cut is a visual/animation prototype with timed on-screen narration copy. It does not yet contain a recorded human voiceover or final sound mix. Reconstructed imagery is illustrative, not archival footage.
+Historical reconstruction only. The 3D imagery is illustrative, not archival footage. This is a quality-gate sample, not the full documentary.
